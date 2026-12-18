@@ -1,31 +1,57 @@
-// notFound middleware - creates a 404 AppError for unknown routes
 const AppError = require('../utils/AppError');
 
+// Runs when no route matched the request
 const notFound = (req, res, next) => {
-  const error = new AppError(`Not found - ${req.originalUrl}`, 404);
-  next(error);
+  next(new AppError(`Not found - ${req.originalUrl}`, 404));
 };
 
-const errorHandler = (error, req, res, next) => {
-  // Set default status code
-  error.statusCode = error.statusCode || 500;
-  error.status = error.statusCode >= 400 && error.statusCode < 500 ? 'fail' : 'error';
+// Express recognises an error handler by its 4 parameters.
+// Keep all four (including `next`), even though `next` is unused.
+const errorHandler = (err, req, res, next) => {
+  let statusCode = err.statusCode || 500;
+  let message = err.message || 'Something went wrong';
+  let isOperational = err.isOperational === true;
 
-  // Hide internal error details in production for non-operational errors
-  if (!error.isOperational && process.env.NODE_ENV === 'production') {
-    error.message = 'Internal server error';
+  // express.json(): malformed JSON body
+  if (err.type === 'entity.parse.failed') {
+    statusCode = 400;
+    message = 'Invalid JSON in request body';
+    isOperational = true;
+  }
+  // express.json(): body over the size limit
+  if (err.type === 'entity.too.large') {
+    statusCode = 413;
+    message = 'Request body too large';
+    isOperational = true;
+  }
+  // Mongoose: schema validation failed
+  if (err.name === 'ValidationError') {
+    statusCode = 400;
+    message = Object.values(err.errors).map((e) => e.message).join('; ');
+    isOperational = true;
+  }
+  // Mongoose: invalid ObjectId (e.g. /applications/abc)
+  if (err.name === 'CastError') {
+    statusCode = 400;
+    message = `Invalid ${err.path}`;
+    isOperational = true;
+  }
+  // MongoDB: unique index violated
+  if (err.code === 11000) {
+    statusCode = 409;
+    message = 'Duplicate value';
+    isOperational = true;
   }
 
-  // Return 400 for malformed JSON bodies
-  if (error.message === 'LIMIT_UNEXPECTED_FILE') {
-    error.statusCode = 400;
-    error.message = 'Malformed JSON body';
+  // Unexpected errors are real bugs: log them, and hide details in production
+  if (!isOperational) {
+    console.error(err);
+    if (process.env.NODE_ENV === 'production') {
+      message = 'Internal server error';
+    }
   }
 
-  res.status(error.statusCode).json({
-    success: false,
-    message: error.message,
-  });
+  res.status(statusCode).json({ success: false, message });
 };
 
 module.exports = { notFound, errorHandler };

@@ -5,6 +5,7 @@ const cors = require('cors');
 const morgan = require('morgan');
 const errorHandler = require('./middleware/errorHandler');
 
+
 const app = express();
 
 // Security headers
@@ -28,6 +29,8 @@ if (process.env.NODE_ENV !== 'test') {
 app.get('/api/health', (req, res) => {
   res.json({ success: true, message: 'OK' });
 });
+
+app.use('/api/auth', require('./routes/authRoutes'));
 
 // 404 handler - creates NotFound error
 app.use(errorHandler.notFound);
