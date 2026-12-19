@@ -12,4 +12,5 @@
 - "Search uses a case-insensitive regex, which doesn't use an index; a text index would scale better."
 - Tokens can't be revoked before they expire, and there's no refresh-token flow
 - No email verification or account lockout after repeated failures
+- "The JWT is stored in localStorage, which is readable by any script on the page, so an XSS bug would expose it. httpOnly cookies are safer but need CSRF protection; I chose localStorage for simplicity and mitigated it by validating all input on the server."
 -
