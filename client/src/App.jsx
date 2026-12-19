@@ -8,6 +8,7 @@ import Applications from './pages/Applications';
 import ApplicationNew from './pages/ApplicationNew';
 import ApplicationEdit from './pages/ApplicationEdit';
 import ApplicationDetail from './pages/ApplicationDetail';
+import Board from './pages/Board';
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/board" element={<Board />} />
           <Route path="/applications" element={<Applications />} />
           <Route path="/applications/new" element={<ApplicationNew />} />
           <Route path="/applications/:id" element={<ApplicationDetail />} />

@@ -97,3 +97,32 @@ th { font-size: 0.8rem; text-transform: uppercase; color: var(--muted); }
 
 .pagination { display: flex; justify-content: center; align-items: center; gap: 1rem; margin: 1rem 0; }
 textarea { resize: vertical; }
+
+.board-limit-note, .board-empty { margin: 0 0 1rem; }
+.board-columns {
+  display: flex; align-items: flex-start; gap: 1rem;
+  overflow-x: auto; padding-bottom: 0.75rem;
+}
+.board-column {
+  flex: 0 0 260px; min-width: 0; padding: 0.9rem;
+  border: 1px solid var(--border); border-radius: 12px; background: #eef0f6;
+}
+.board-column.is-over { border-color: var(--primary); }
+.board-column-header {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 0.5rem; margin-bottom: 0.75rem;
+}
+.board-column-header h2 { margin: 0; font-size: 0.95rem; }
+.board-count {
+  min-width: 1.6rem; padding: 0.1rem 0.4rem; border-radius: 999px;
+  background: #fff; color: var(--muted); font-size: 0.8rem; text-align: center;
+}
+.board-column-cards { display: flex; flex-direction: column; gap: 0.65rem; }
+.board-column-empty { margin: 0; font-size: 0.85rem; }
+.board-card {
+  width: auto; max-width: none; gap: 0.4rem; padding: 0.85rem;
+  cursor: grab; touch-action: manipulation;
+}
+.board-card:active { cursor: grabbing; }
+.board-card.is-dragging { opacity: 0.55; z-index: 1; }
+.board-company { font-weight: 650; }

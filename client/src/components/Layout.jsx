@@ -10,6 +10,7 @@ export default function Layout() {
           <Link to="/" className="brand">Internship Tracker</Link>
           <NavLink to="/" end className="nav-link">Dashboard</NavLink>
           <NavLink to="/applications" end className="nav-link">Applications</NavLink>
+          <NavLink to="/board" className="nav-link">Board</NavLink>
         </div>
         <div className="nav-right">
           <span className="muted">{user.name}</span>
