@@ -101,7 +101,7 @@ async function stats(userId) {
           { $sort: { deadline: 1 } },
           { $limit: 5 },
           {
-            $project: { company: 1, role: 1, status: 1, deadline: 1, _id: 0 },
+            $project: { _id: 1, company: 1, role: 1, status: 1, deadline: 1 },
           },
         ],
 
@@ -116,7 +116,7 @@ async function stats(userId) {
           { $sort: { deadline: 1 } }, // most overdue (earliest deadline) first
           { $limit: 5 },
           {
-            $project: { company: 1, role: 1, status: 1, deadline: 1, _id: 0 },
+            $project: { _id: 1, company: 1, role: 1, status: 1, deadline: 1 },
           },
         ],
       },

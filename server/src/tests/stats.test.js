@@ -4,7 +4,8 @@ process.env.JWT_SECRET = 'test_secret_for_jest';
 const request = require('supertest');
 const app = require('../app');
 const db = require('./db');
-
+const User = require('../models/User');
+const Application = require('../models/Application');
 const { STATUSES } = require('../constants/statuses');
 
 // Helper: generate auth header
@@ -26,8 +27,8 @@ const createApp = (token, body = { company: 'TestCo', role: 'SWE Intern' }) => {
 describe('GET /api/applications/stats', () => {
   beforeAll(async () => {
     await db.connect();
-    await require('../models/User').init();
-    await require('../models/Application').init();
+    await User.init();
+    await Application.init();
   });
   afterEach(async () => db.clear());
   afterAll(async () => db.close());
@@ -50,17 +51,10 @@ describe('GET /api/applications/stats', () => {
     expect(total).toBe(0);
 
     // byStatus should have a count of 0 for every status in STATUSES
-    const expectedCounts = {
-      applied: 0,
-      oa: 0,
-      interview: 0,
-      offer: 0,
-      rejected: 0,
-    };
     STATUSES.forEach((s) => {
       const entry = byStatus.find((b) => b.status === s);
       expect(entry).toBeDefined();
-      expect(entry.count).toBe(expectedCounts[s]);
+      expect(entry.count).toBe(0);
     });
 
     expect(upcoming).toHaveLength(0);
@@ -81,22 +75,15 @@ describe('GET /api/applications/stats', () => {
       .set(auth(token))
       .expect(200);
 
-    const { total, byStatus, upcoming, overdue } = res.body.data;
+    const { total, byStatus, upcoming } = res.body.data;
 
     expect(total).toBe(5);
 
-    // byStatus should have a count for each status in STATUSES
-    const expectedCounts = {
-      applied: 1,
-      oa: 1,
-      interview: 1,
-      offer: 1,
-      rejected: 1,
-    };
+    // one application in each status
     STATUSES.forEach((s) => {
       const entry = byStatus.find((b) => b.status === s);
       expect(entry).toBeDefined();
-      expect(entry.count).toBe(expectedCounts[s]);
+      expect(entry.count).toBe(1);
     });
 
     // upcoming should have 3 active-status apps with deadlines within 7 days
@@ -107,7 +94,7 @@ describe('GET /api/applications/stats', () => {
     expect(deadlines[1]).toBeLessThanOrEqual(deadlines[2]);
   });
 
-  test('user isolation: another user\'s apps are not counted', async () => {
+  test("user isolation: another user's apps are not counted", async () => {
     const { token: tokenA } = await register('userA@example.com');
     const { token: tokenB } = await register('userB@example.com');
 
@@ -119,9 +106,11 @@ describe('GET /api/applications/stats', () => {
       .set(auth(tokenA))
       .expect(200);
 
-    const { total, byStatus } = resA.body.data;
+    const { total, byStatus, upcoming, overdue } = resA.body.data;
 
     expect(total).toBe(0);
+    expect(upcoming).toHaveLength(0);
+    expect(overdue).toHaveLength(0);
     STATUSES.forEach((s) => {
       const entry = byStatus.find((b) => b.status === s);
       expect(entry.count).toBe(0);
@@ -148,6 +137,7 @@ describe('GET /api/applications/stats', () => {
     const { upcoming } = res.body.data;
 
     expect(upcoming).toHaveLength(1);
+    expect(upcoming[0]._id).toBeDefined(); // dashboard links need the id
     expect(new Date(upcoming[0].deadline).getTime()).toBe(threeDays.getTime());
     const deadlines = upcoming.map((u) => new Date(u.deadline).getTime());
     expect(deadlines).not.toContain(twentyDays.getTime());
@@ -174,6 +164,7 @@ describe('GET /api/applications/stats', () => {
     const { overdue } = res.body.data;
 
     expect(overdue).toHaveLength(2);
+    expect(overdue[0]._id).toBeDefined(); // dashboard links need the id
     // most overdue first (earliest deadline first)
     expect(new Date(overdue[0].deadline).getTime()).toBeLessThanOrEqual(
       new Date(overdue[1].deadline).getTime()

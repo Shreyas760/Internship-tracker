@@ -7,6 +7,7 @@ function loadEnv() {
   // Load environment variables from .env file
   dotenv.config();
 }
+require('dotenv').config();  
 
 const required = ['MONGODB_URI', 'JWT_SECRET'];
 const missing = required.filter((key) => !process.env[key]);
