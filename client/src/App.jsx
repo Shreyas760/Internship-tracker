@@ -4,6 +4,10 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Applications from './pages/Applications';
+import ApplicationNew from './pages/ApplicationNew';
+import ApplicationEdit from './pages/ApplicationEdit';
+import ApplicationDetail from './pages/ApplicationDetail';
 
 export default function App() {
   return (
@@ -13,6 +17,10 @@ export default function App() {
       <Route element={<ProtectedRoute />}>
         <Route element={<Layout />}>
           <Route path="/" element={<Dashboard />} />
+          <Route path="/applications" element={<Applications />} />
+          <Route path="/applications/new" element={<ApplicationNew />} />
+          <Route path="/applications/:id" element={<ApplicationDetail />} />
+          <Route path="/applications/:id/edit" element={<ApplicationEdit />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

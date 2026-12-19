@@ -1,4 +1,4 @@
-import { Link, Outlet } from 'react-router-dom';
+import { Link, NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function Layout() {
@@ -6,7 +6,11 @@ export default function Layout() {
   return (
     <>
       <header className="navbar">
-        <Link to="/" className="brand">Internship Tracker</Link>
+        <div className="nav-left">
+          <Link to="/" className="brand">Internship Tracker</Link>
+          <NavLink to="/" end className="nav-link">Dashboard</NavLink>
+          <NavLink to="/applications" end className="nav-link">Applications</NavLink>
+        </div>
         <div className="nav-right">
           <span className="muted">{user.name}</span>
           <button className="btn btn-secondary" onClick={logout}>Log out</button>
