@@ -211,3 +211,88 @@ describe('status change and history', () => {
     expect(res.statusCode).toBe(400);
   });
 });
+
+describe('extra edge cases', () => {
+  it('rejects a missing role with 400', async () => {
+    const res = await createApp(userA.token, { company: 'Google' });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('returns an empty page when the page is beyond the last one', async () => {
+    await createApp(userA.token);
+    const res = await request(app).get('/api/applications?page=5').set(auth(userA.token));
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data).toHaveLength(0);
+    expect(res.body.total).toBe(1);
+  });
+
+  it('uses default page and limit when omitted', async () => {
+    const res = await request(app).get('/api/applications').set(auth(userA.token));
+    expect(res.body.page).toBe(1);
+    expect(res.body.limit).toBe(10);
+  });
+
+  it('rejects a limit above the maximum with 400', async () => {
+    const res = await request(app).get('/api/applications?limit=1000').set(auth(userA.token));
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('combines status filter, search and pagination', async () => {
+    await createApp(userA.token, { company: 'Google', role: 'SWE', status: 'oa' });
+    await createApp(userA.token, { company: 'Google Cloud', role: 'SRE', status: 'oa' });
+    await createApp(userA.token, { company: 'Google', role: 'PM', status: 'applied' });
+    const res = await request(app)
+      .get('/api/applications?status=oa&q=google&limit=1&page=2')
+      .set(auth(userA.token));
+    expect(res.body.total).toBe(2);
+    expect(res.body.totalPages).toBe(2);
+    expect(res.body.data).toHaveLength(1);
+  });
+
+  it('ignores a ?user= query parameter', async () => {
+    await createApp(userB.token, { company: 'Meta', role: 'Intern' });
+    const res = await request(app)
+      .get(`/api/applications?user=${userB.id}`)
+      .set(auth(userA.token));
+    expect(res.statusCode).toBe(200);
+    expect(res.body.total).toBe(0);
+  });
+
+  it('ignores a "user" field in a PUT body', async () => {
+    const created = await createApp(userA.token);
+    const id = created.body.data.application._id;
+    const res = await request(app)
+      .put(`/api/applications/${id}`)
+      .set(auth(userA.token))
+      .send({ role: 'New Role', user: userB.id });
+    expect(res.statusCode).toBe(200);
+    expect(res.body.data.application.user).toBe(userA.id);
+  });
+
+  it('rejects a status note over 300 characters with 400', async () => {
+    const created = await createApp(userA.token);
+    const id = created.body.data.application._id;
+    const res = await request(app)
+      .patch(`/api/applications/${id}/status`)
+      .set(auth(userA.token))
+      .send({ status: 'oa', note: 'x'.repeat(301) });
+    expect(res.statusCode).toBe(400);
+  });
+
+  it('accepts a status change without a note', async () => {
+    const created = await createApp(userA.token);
+    const id = created.body.data.application._id;
+    const res = await request(app)
+      .patch(`/api/applications/${id}/status`)
+      .set(auth(userA.token))
+      .send({ status: 'oa' });
+    expect(res.statusCode).toBe(200);
+  });
+
+  it('rejects an id of the wrong length with 400', async () => {
+    const res = await request(app)
+      .get('/api/applications/507f1f77bcf86cd79943901') // 23 characters, one short
+      .set(auth(userA.token));
+    expect(res.statusCode).toBe(400);
+  });
+});

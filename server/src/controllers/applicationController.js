@@ -30,3 +30,8 @@ exports.changeStatus = catchAsync(async (req, res) => {
   const application = await service.changeStatus(req.user._id, req.params.id, req.body);
   res.status(200).json({ success: true, data: { application } });
 });
+
+exports.stats = catchAsync(async (req, res) => {
+  const stats = await service.stats(req.user._id);
+  res.status(200).json({ success: true, data: stats });
+});

@@ -19,8 +19,10 @@ router
   .get(validate(listQuerySchema, 'query'), controller.list)
   .post(validate(createApplicationSchema), controller.create);
 
-// NOTE: tomorrow's GET /stats route must be added ABOVE '/:id',
-// otherwise Express treats "stats" as an id.
+// GET /stats - must be registered above '/:id', otherwise "stats" is an id
+router
+  .route('/stats')
+  .get(controller.stats);
 
 router
   .route('/:id')

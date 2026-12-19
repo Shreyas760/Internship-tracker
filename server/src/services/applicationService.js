@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Application = require('../models/Application');
 const AppError = require('../utils/AppError');
+const { STATUSES } = require('../constants/statuses');
 
 // Stops users from injecting regex characters like ".*" into the search
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -71,4 +72,76 @@ async function changeStatus(userId, id, { status, note }) {
   return application;
 }
 
-module.exports = { create, list, getOwned, update, remove, changeStatus };
+// Aggregation pipeline for user stats (single db round‑trip via $facet)
+async function stats(userId) {
+  const objectId = new mongoose.Types.ObjectId(userId);
+  const activeStatuses = ['applied', 'oa', 'interview'];
+  const sevenDaysFromNow = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+  const pipeline = [
+    { $match: { user: objectId } },
+    {
+      $facet: {
+        // Total count of all applications for this user
+        total: [{ $count: 'total' }],
+
+        // Count of applications per status (fill in 0 for missing later)
+        byStatus: [
+          { $group: { _id: '$status', count: { $sum: 1 } } },
+        ],
+
+        // Upcoming: active status + deadline in [now, now+7], soonest first, max 5
+        upcoming: [
+          {
+            $match: {
+              status: { $in: activeStatuses },
+              deadline: { $gte: new Date(), $lte: sevenDaysFromNow },
+            },
+          },
+          { $sort: { deadline: 1 } },
+          { $limit: 5 },
+          {
+            $project: { company: 1, role: 1, status: 1, deadline: 1, _id: 0 },
+          },
+        ],
+
+        // Overdue: active status + deadline before now, most overdue first, max 5
+        overdue: [
+          {
+            $match: {
+              status: { $in: activeStatuses },
+              deadline: { $lt: new Date() },
+            },
+          },
+          { $sort: { deadline: 1 } }, // most overdue (earliest deadline) first
+          { $limit: 5 },
+          {
+            $project: { company: 1, role: 1, status: 1, deadline: 1, _id: 0 },
+          },
+        ],
+      },
+    },
+  ];
+
+  const result = await Application.aggregate(pipeline);
+
+  // Format byStatus to include every status from STATUSES (0 when none)
+  const byStatusMap = {};
+  result[0].byStatus.forEach((item) => (byStatusMap[item._id] = item.count));
+  const byStatus = STATUSES.map((status) => ({
+    status,
+    count: byStatusMap[status] || 0,
+  }));
+
+  // Safely unwrap total
+  const total = result[0].total.length > 0 ? result[0].total[0].total : 0;
+
+  return {
+    total,
+    byStatus,
+    upcoming: result[0].upcoming.length > 0 ? result[0].upcoming : [],
+    overdue: result[0].overdue.length > 0 ? result[0].overdue : [],
+  };
+}
+
+module.exports = { create, list, getOwned, update, remove, changeStatus, stats };
