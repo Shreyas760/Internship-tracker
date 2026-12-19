@@ -10,7 +10,7 @@ const router = express.Router();
 // Slow down password-guessing. Skipped in tests so they aren't blocked.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 30,
+  limit: 30,
   standardHeaders: true,
   legacyHeaders: false,
   skip: () => process.env.NODE_ENV === 'test',

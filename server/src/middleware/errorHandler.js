@@ -44,11 +44,10 @@ const errorHandler = (err, req, res, next) => {
   }
 
   // Unexpected errors are real bugs: log them, and hide details in production
-  if (!isOperational) {
+  // Unexpected server errors are bugs: log them, never show details to clients
+  if (!isOperational && statusCode >= 500) {
     console.error(err);
-    if (process.env.NODE_ENV === 'production') {
-      message = 'Internal server error';
-    }
+    message = 'Internal server error';
   }
 
   res.status(statusCode).json({ success: false, message });

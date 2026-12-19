@@ -10,5 +10,6 @@
 # Known Limitations
 - "Status changes aren't atomic: two simultaneous status updates on one application could race (low risk for a single-user tool)."
 - "Search uses a case-insensitive regex, which doesn't use an index; a text index would scale better."
-
+- Tokens can't be revoked before they expire, and there's no refresh-token flow
+- No email verification or account lockout after repeated failures
 -

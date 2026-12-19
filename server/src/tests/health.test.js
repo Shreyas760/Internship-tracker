@@ -13,4 +13,11 @@ describe('Health and error handling', () => {
     expect(res.statusCode).toBe(404);
     expect(res.body.success).toBe(false);
   });
+  it('rejects a request body over the size limit with 413', async () => {
+  const res = await request(app)
+    .post('/api/auth/login')
+    .send({ email: 'a@b.com', password: 'x'.repeat(20000) });
+  expect(res.statusCode).toBe(413);
+  expect(res.body.success).toBe(false);
+});
 });
