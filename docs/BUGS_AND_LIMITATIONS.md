@@ -8,5 +8,7 @@
 |All DB-backed tests failed with "Missing required sub-document 'driver'"|MongoDB Node driver 7.6+ fails its connection handshake inside Jest (known driver issue, not an app bug)|Passed runtimeAdapters: { os: require('os') } in the test DB connection|
 
 # Known Limitations
+- "Status changes aren't atomic: two simultaneous status updates on one application could race (low risk for a single-user tool)."
+- "Search uses a case-insensitive regex, which doesn't use an index; a text index would scale better."
 
 -
