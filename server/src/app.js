@@ -32,6 +32,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api/auth', require('./routes/authRoutes'));
 
+app.use('/api/applications', require('./routes/applicationRoutes'));
+
 // 404 handler - creates NotFound error
 app.use(errorHandler.notFound);
 
