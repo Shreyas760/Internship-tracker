@@ -126,3 +126,4 @@ textarea { resize: vertical; }
 .board-card:active { cursor: grabbing; }
 .board-card.is-dragging { opacity: 0.55; z-index: 1; }
 .board-company { font-weight: 650; }
+.board-card { display: flex; flex-direction: column; gap: 0.25rem; }
